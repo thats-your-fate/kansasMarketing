@@ -10,7 +10,7 @@ import { trackEvent } from "@/app/analytics"
 // this site itself. Do not add a self-hosted search or map to match it.
 
 type RecordKind = "county" | "field" | "operator" | "well"
-type CtaPlacement = "content" | "bottom"
+type CtaPlacement = "content" | "bottom" | "top"
 
 type RecordConversionCtaProps = {
 	kind?: RecordKind

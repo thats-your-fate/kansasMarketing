@@ -255,6 +255,17 @@ export async function EntityDetailPage({ kind, slug }: { kind: EntityKind; slug:
 			<section className="fwt-section">
 				<div className="fwt-container fwt-county-layout">
 					<main className="fwt-county-main">
+						{kind === "operators" || kind === "counties" ? (
+							<RecordConversionCta
+								kind={configs[kind].recordKind}
+								pageType={configs[kind].recordKind}
+								label={name}
+								entityId={detail.key}
+								entityName={name}
+								returnTo={canonicalPath}
+								placement="top"
+							/>
+						) : null}
 						<RecentlyActiveWells wells={wellGroups.flatMap((group) => group.wells)} />
 						<Panel eyebrow="Full-scope metrics" title={`${configs[kind].singular} key metrics`}>
 							<DetailGrid rows={[
@@ -271,15 +282,17 @@ export async function EntityDetailPage({ kind, slug }: { kind: EntityKind; slug:
 								<span>Full entity aggregate counts remain separate from displayed cards</span>
 							</div>
 						</Panel>
-						<RecordConversionCta
-							kind={configs[kind].recordKind}
-							pageType={configs[kind].recordKind}
-							label={name}
-							entityId={detail.key}
-							entityName={name}
-							returnTo={canonicalPath}
-							placement="content"
-						/>
+						{!(kind === "operators" || kind === "counties") ? (
+							<RecordConversionCta
+								kind={configs[kind].recordKind}
+								pageType={configs[kind].recordKind}
+								label={name}
+								entityId={detail.key}
+								entityName={name}
+								returnTo={canonicalPath}
+								placement="content"
+							/>
+						) : null}
 						<EntityStatusCounts detail={detail} />
 						{relatedGroups.length ? (
 							<Panel eyebrow="Top related entities" title="Entity relationships">

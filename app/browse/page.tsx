@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { BreadcrumbTrail } from "@/components/future/BreadcrumbTrail"
 import { MarketingLayout } from "@/components/future/MarketingLayout"
+import { loadBrowseData, browseError, type KansasActivityEvent, type SummaryEntry } from "@/app/browse-data"
 import { apiBaseUrl } from "@/app/config"
 import { seoMetadata } from "@/app/seo"
 import { BreadcrumbJsonLd } from "@/app/structured-data"
@@ -18,42 +19,8 @@ export const metadata: Metadata = seoMetadata({
 	path: "/browse",
 })
 
-type BrowsePageEnvelope = {
-	data: KansasBrowsePage
-	meta: { state: string }
-}
-
-type KansasBrowsePage = {
-	recent_activity: KansasActivityEvent[]
-	top_counties: SummaryEntry[]
-	top_operators: SummaryEntry[]
-	top_fields: SummaryEntry[]
-}
-
-type SummaryEntry = {
-	key: string
-	display_name: string
-	well_count: number
-}
-
-type KansasActivityEvent = {
-	id: string
-	event_type: string
-	title: string
-	event_date: string | null
-	observed_at: string
-	api14: string | null
-	api_raw: string | null
-	kgs_kid: string | null
-	well_name: string | null
-	county: string | null
-	operator: string | null
-	field_name: string | null
-	lease_name: string | null
-}
-
 export default async function BrowsePage() {
-	const page = await loadBrowsePage()
+	const page = await loadBrowseData(apiBaseUrl)
 	const breadcrumbs = [{ name: "Home", path: "/" }, { name: "Browse", path: "/browse" }]
 
 	return (
@@ -65,28 +32,11 @@ export default async function BrowsePage() {
 	)
 }
 
-async function loadBrowsePage(): Promise<KansasBrowsePage> {
-	const response = await fetch(`${apiBaseUrl}/api/ks/browse`, {
-		cache: "no-store",
-		signal: AbortSignal.timeout(15000),
-	})
-	if (!response.ok) {
-		throw new Error(`Kansas browse API unavailable: ${response.status}`)
-	}
-	const envelope = (await response.json()) as BrowsePageEnvelope
-	return {
-		recent_activity: Array.isArray(envelope.data?.recent_activity) ? envelope.data.recent_activity : [],
-		top_counties: Array.isArray(envelope.data?.top_counties) ? envelope.data.top_counties : [],
-		top_operators: Array.isArray(envelope.data?.top_operators) ? envelope.data.top_operators : [],
-		top_fields: Array.isArray(envelope.data?.top_fields) ? envelope.data.top_fields : [],
-	}
-}
-
-function StartBrowseSections({ page }: { page: KansasBrowsePage }) {
-	const recentActivity = page.recent_activity.slice(0, 5)
-	const featuredCounties = page.top_counties.slice(0, 5)
-	const featuredOperators = page.top_operators.slice(0, 5)
-	const featuredFields = page.top_fields.slice(0, 5)
+function StartBrowseSections({ page }: { page: Awaited<ReturnType<typeof loadBrowseData>> }) {
+	const recentActivity = page?.recent_activity.slice(0, 5) ?? []
+	const featuredCounties = page?.top_counties.slice(0, 5) ?? []
+	const featuredOperators = page?.top_operators.slice(0, 5) ?? []
+	const featuredFields = page?.top_fields.slice(0, 5) ?? []
 
 	return (
 		<section className="fwt-section fwt-entry-section">
@@ -98,44 +48,46 @@ function StartBrowseSections({ page }: { page: KansasBrowsePage }) {
 					</div>
 					<p>Use these Kansas public-record paths as starting points for deeper review.</p>
 				</div>
-				<div className="fwt-entry-grid">
-					<section className="fwt-copy fwt-entry-block fwt-entry-block-wide">
-						<span className="fwt-eyebrow">Recent well activity</span>
-						<h3>Kansas public well records</h3>
-						<RecentActivityCards events={recentActivity} />
-					</section>
-					<EntityBlock
-						eyebrow={`${featuredCounties.length} counties`}
-						title="Top counties by well count"
-						items={featuredCounties}
-						hrefFor={(item) => entityPath("counties", item.display_name)}
-						labelFor={(item) => countyLabel(item.display_name)}
-						directoryHref="/counties"
-						directoryLabel="Open Kansas county pages"
-					/>
-					<EntityBlock
-						eyebrow={`${featuredOperators.length} operators`}
-						title="Top reported operators by well count"
-						items={featuredOperators}
-						hrefFor={(item) => entityPath("operators", item.display_name)}
-						directoryHref="/operators"
-						directoryLabel="Open Kansas operator pages"
-					/>
-					<EntityBlock
-						eyebrow={`${featuredFields.length} fields`}
-						title="Top fields by well count"
-						items={featuredFields}
-						hrefFor={(item) => entityPath("fields", item.display_name)}
-						directoryHref="/fields"
-						directoryLabel="Open Kansas field pages"
-					/>
-					<section className="fwt-copy fwt-entry-block">
-						<span className="fwt-eyebrow">Guides</span>
-						<h3>Kansas source explainers</h3>
-						<p>Read Kansas guides for KCC and KGS agencies, API numbers, KGS KIDs, C-1 intents, ACO-1 completions, T-1 transfers, lease production, PLSS locations, and verification workflows.</p>
-						<Link className="fwt-gold-link" href="/guides">Kansas Oil &amp; Gas Guides</Link>
-					</section>
-				</div>
+				{!page ? <p className="fwt-map-status">{browseError}</p> : (
+					<div className="fwt-entry-grid">
+						<section className="fwt-copy fwt-entry-block fwt-entry-block-wide">
+							<span className="fwt-eyebrow">Recent well activity</span>
+							<h3>Kansas public well records</h3>
+							<RecentActivityCards events={recentActivity} />
+						</section>
+						<EntityBlock
+							eyebrow={`${featuredCounties.length} counties`}
+							title="Top counties by well count"
+							items={featuredCounties}
+							hrefFor={(item) => entityPath("counties", item.display_name)}
+							labelFor={(item) => countyLabel(item.display_name)}
+							directoryHref="/counties"
+							directoryLabel="Open Kansas county pages"
+						/>
+						<EntityBlock
+							eyebrow={`${featuredOperators.length} operators`}
+							title="Top reported operators by well count"
+							items={featuredOperators}
+							hrefFor={(item) => entityPath("operators", item.display_name)}
+							directoryHref="/operators"
+							directoryLabel="Open Kansas operator pages"
+						/>
+						<EntityBlock
+							eyebrow={`${featuredFields.length} fields`}
+							title="Top fields by well count"
+							items={featuredFields}
+							hrefFor={(item) => entityPath("fields", item.display_name)}
+							directoryHref="/fields"
+							directoryLabel="Open Kansas field pages"
+						/>
+						<section className="fwt-copy fwt-entry-block">
+							<span className="fwt-eyebrow">Guides</span>
+							<h3>Kansas source explainers</h3>
+							<p>Read Kansas guides for KCC and KGS agencies, API numbers, KGS KIDs, C-1 intents, ACO-1 completions, T-1 transfers, lease production, PLSS locations, and verification workflows.</p>
+							<Link className="fwt-gold-link" href="/guides">Kansas Oil &amp; Gas Guides</Link>
+						</section>
+					</div>
+				)}
 			</div>
 		</section>
 	)
@@ -145,7 +97,7 @@ function RecentActivityCards({ events }: { events: KansasActivityEvent[] }) {
 	if (!events.length) {
 		return (
 			<p className="fwt-map-status">
-				No linked recent Kansas well activity is available for the browse preview right now.
+				No recent Kansas well activity is available right now.
 			</p>
 		)
 	}
@@ -203,7 +155,7 @@ function EntityBlock({
 					))}
 				</div>
 			) : (
-				<p className="fwt-map-status">No backend rows are available for this group right now.</p>
+				<p className="fwt-map-status">No records are available for this group right now.</p>
 			)}
 			<p><a className="fwt-gold-link" href={directoryHref}>{directoryLabel}</a></p>
 		</section>

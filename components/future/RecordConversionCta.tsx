@@ -22,7 +22,7 @@ type RecordConversionCtaProps = {
 	placement?: CtaPlacement
 }
 
-const REGISTER_BASE = "https://futurewells.co/user-area/register"
+const REGISTER_BASE = "https://futurewells.co/user-area/register?utm_source=futurewellskansas.com&utm_medium=referral&state=KS"
 
 const recordKindLabels: Record<RecordKind, string> = {
 	county: "county",
@@ -162,6 +162,10 @@ function registerHref({
 	const normalizedReturnTo = absoluteReturnTo(returnTo)
 	if (normalizedReturnTo) url.searchParams.set("returnTo", normalizedReturnTo)
 	url.searchParams.set("state", "KS")
+	// Preselect the field without submitting a credit-using search.
+	if (pageType === "field" && entityName) {
+		url.searchParams.set("returnTo", "/user-area/search?" + new URLSearchParams({ state: "KS", field: entityName }))
+	}
 	url.searchParams.set("source", "organic_conversion_cta")
 	url.searchParams.set("source_page_type", pageType)
 	if (entityId != null) url.searchParams.set("source_entity_id", String(entityId))

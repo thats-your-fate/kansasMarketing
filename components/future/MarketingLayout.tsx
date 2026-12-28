@@ -1,3 +1,4 @@
+import { AccountLink } from "./AccountLink"
 import navigationStyles from "./MarketingNavigation.module.css"
 import { siteConfig } from "@/app/config"
 import { SocialLinks } from "@/components/future/SocialLinks"
@@ -75,7 +76,7 @@ export function MarketingLayout({ children, pageClassName }: { children: React.R
 						<a href="/privacy">Privacy</a>
 						<a href="/terms">Terms</a>
 						<a href="/future-wells-sites">Future Wells Sites</a>
-						<a href={futureWellsCtaHref("footer_user_area")}>User Area</a>
+						<AccountLink href={futureWellsCtaHref("footer_user_area")}>User Area</AccountLink>
 						<a href="/contact">Contact</a>
 					</div>
 					<div>
@@ -104,7 +105,7 @@ function MarketingNavLinks() {
 			<a href={siteConfig.activityPath}>Activity</a>
 			<a href="/guides">Guides</a>
 			<a href="/methodology">Methodology</a>
-			<a href="https://futurewells.co/api-platform">API Platform</a>
+			<a href="https://futurewells.co/api-platform?utm_source=futurewellskansas.com&utm_medium=referral">API Platform</a>
 		</div>
 	)
 }
@@ -112,9 +113,9 @@ function MarketingNavLinks() {
 function MarketingNavActions() {
 	return (
 		<div className="fwt-nav-actions">
-			<a className="fwt-btn gold" href={futureWellsCtaHref("nav_cta")}>
+			<AccountLink className="fwt-btn gold" href={futureWellsCtaHref("nav_cta")}>
 				Open Kansas in Future Wells Co
-			</a>
+			</AccountLink>
 		</div>
 	)
 }
@@ -128,9 +129,9 @@ export function ProductCta() {
 					<h2>Explore Kansas well activity in the Future Wells Co user area.</h2>
 					<p>Create an account on Future Wells Co to use the product workspace for interactive search, maps, saved watch areas, monitoring, and deeper record workflows for Kansas.</p>
 				</div>
-				<a className="fwt-btn gold" href={futureWellsCtaHref("product_cta_band")}>
+				<AccountLink className="fwt-btn gold" href={futureWellsCtaHref("product_cta_band")}>
 					Open Kansas in Future Wells Co
-				</a>
+				</AccountLink>
 			</div>
 		</section>
 	)

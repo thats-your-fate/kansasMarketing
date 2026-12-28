@@ -6,7 +6,7 @@ import { siteConfig } from "@/app/config"
 // KS-18's acceptance criteria requires every product CTA to open Future
 // Wells Co with Kansas already selected, which nothing in the shared
 // pattern did before this.
-export const futureWellsUserAreaRegisterUrl = "https://futurewells.co/user-area/register"
+export const futureWellsUserAreaRegisterUrl = "https://futurewells.co/user-area/register?utm_source=futurewellskansas.com&utm_medium=referral&state=KS&returnTo=%2Fuser-area%2Fsearch%3Fstate%3DKS"
 
 /**
  * Build a Future Wells Co registration link that always selects Kansas and

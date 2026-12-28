@@ -1209,17 +1209,19 @@ function permitPanelTitle(well: KansasWellCard) {
 }
 
 function mapHref(well: KansasWellCard) {
-	const url = new URL("https://futurewells.co/user-area/register")
+	const url = new URL("https://futurewells.co/user-area/register?utm_source=futurewellskansas.com&utm_medium=referral&state=KS")
 	url.searchParams.set("state", "KS")
 	url.searchParams.set("source", "kansas_marketing_map_link")
+	url.searchParams.set("source_page_type", "well")
 	if (well.api14 || well.api_raw || well.kgs_kid) url.searchParams.set("source_entity_id", well.api14 || well.api_raw || well.kgs_kid || "")
 	return url.toString()
 }
 
 function workspaceHref(kind: EntityKind, name: string, key: string) {
-	const url = new URL("https://futurewells.co/user-area/register")
+	const url = new URL("https://futurewells.co/user-area/register?utm_source=futurewellskansas.com&utm_medium=referral&state=KS")
 	url.searchParams.set("state", "KS")
 	url.searchParams.set("source", "kansas_entity_collection_link")
+	if (kind === "fields") url.searchParams.set("returnTo", "/user-area/search?" + new URLSearchParams({ state: "KS", field: name }))
 	url.searchParams.set("source_page_type", configs[kind].recordKind)
 	url.searchParams.set("source_entity_id", key)
 	url.searchParams.set("source_entity_name", name)

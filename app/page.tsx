@@ -3,6 +3,7 @@ import Link from "next/link"
 import { HeroMapPreview } from "@/components/future/HeroMapPreview"
 import { MarketingLayout } from "@/components/future/MarketingLayout"
 import { futureWellsCtaHref } from "@/config/userArea"
+import { loadBrowseData, browseError, type KansasActivityEvent, type SummaryEntry } from "@/app/browse-data"
 import { apiBaseUrl, siteConfig } from "@/app/config"
 import { guideHrefForWorkflow, summarizeBrowsePreview, activityDateKind } from "@/app/homepage-entry-points.mjs"
 import { entityPath, wellPath, wellTitle } from "@/app/kansas-entity-pages"
@@ -20,39 +21,6 @@ export const metadata: Metadata = seoMetadata({
 	description: `Kansas oil and gas record guides, source notes, and activity context for public KCC and KGS data. Interactive search, maps, and saved areas live inside Future Wells Co.`,
 	path: "/",
 })
-
-type BrowsePageEnvelope = {
-	data?: KansasBrowsePage
-}
-
-type KansasBrowsePage = {
-	recent_activity: KansasActivityEvent[]
-	top_counties: SummaryEntry[]
-	top_operators: SummaryEntry[]
-	top_fields: SummaryEntry[]
-}
-
-type SummaryEntry = {
-	key: string
-	display_name: string
-	well_count: number
-}
-
-type KansasActivityEvent = {
-	id: string
-	event_type: string
-	title: string
-	event_date: string | null
-	observed_at: string | null
-	api14: string | null
-	api_raw: string | null
-	kgs_kid: string | null
-	well_name: string | null
-	county: string | null
-	operator: string | null
-	field_name: string | null
-	lease_name: string | null
-}
 
 const workflows: Array<{ title: string; body: string }> = [
 	{ title: "Well and lease activity", body: "Learn how Kansas API numbers, KGS KIDs, and lease identifiers connect a well's record to its lease, field, and county context across KCC and KGS source systems." },
@@ -73,7 +41,7 @@ const activityEventTypes = [
 ]
 
 export default async function HomePage() {
-	const browsePage = await loadBrowsePreview()
+	const browsePage = await loadBrowseData(apiBaseUrl)
 	const summary = summarizeBrowsePreview(browsePage || {})
 	const guideCount = allExplainers().filter((guide) => guide.published).length
 	const recentActivity = browsePage?.recent_activity.slice(0, 3) || []
@@ -114,7 +82,7 @@ export default async function HomePage() {
 							<span className="fwt-eyebrow">Public entry points</span>
 							<h2>Start with public Kansas record pages</h2>
 						</div>
-						<p>These are server-rendered public links from the existing browse feed. Counts are featured preview rows, not a claim of complete statewide coverage.</p>
+						<p>Explore selected Kansas counties, operators, and fields. A well may appear in more than one group.</p>
 					</div>
 					<div className="fwt-grid">
 						<article className="fwt-card">
@@ -124,9 +92,13 @@ export default async function HomePage() {
 							<Link href="/browse">Browse Kansas records</Link>
 						</article>
 						<article className="fwt-card">
-							<b>Featured preview</b>
-							<h3>{formatNumber(summary.representedWells)} wells represented by featured links</h3>
-							<p>{summary.featuredCountyRows} county rows, {summary.featuredOperatorRows} operator rows, and {summary.featuredFieldRows} field rows returned by the current browse preview.</p>
+							<b>Featured records</b>
+							{browsePage ? (
+								<>
+									<h3>{formatNumber(summary.representedWells)} well listings across featured groups</h3>
+									<p>{summary.featuredCountyRows} counties, {summary.featuredOperatorRows} operators, and {summary.featuredFieldRows} fields</p>
+								</>
+							) : <p className="fwt-map-status">{browseError}</p>}
 							<Link href="/counties">Open county directory</Link>
 						</article>
 						<article className="fwt-card">
@@ -214,7 +186,7 @@ export default async function HomePage() {
 						<article className="fwt-card">
 							<b>Public activity preview</b>
 							<h3>{recentActivity.length ? "Recent source-linked well records" : "Open the Kansas activity workspace"}</h3>
-							<p>{recentActivity.length ? "A small dated preview appears above from the existing browse feed. The live feed and watch-area alerts remain inside Future Wells Co." : "The public homepage does not have a recent-activity preview available right now. Read how activity is classified, then open Future Wells Co for live feed and saved watch areas."}</p>
+							<p>{recentActivity.length ? "A small dated preview appears above from the existing browse feed. The live feed and watch-area alerts remain inside Future Wells Co." : "Learn how Kansas well activity is classified and how to follow a saved area."}</p>
 							<Link href={siteConfig.activityPath}>Read the activity guide</Link>
 						</article>
 					</div>
@@ -250,25 +222,6 @@ export default async function HomePage() {
 	)
 }
 
-async function loadBrowsePreview(): Promise<KansasBrowsePage | null> {
-	try {
-		const response = await fetch(`${apiBaseUrl}/api/ks/browse`, {
-			cache: "no-store",
-			signal: AbortSignal.timeout(8000),
-		})
-		if (!response.ok) return null
-		const envelope = (await response.json()) as BrowsePageEnvelope
-		return {
-			recent_activity: Array.isArray(envelope.data?.recent_activity) ? envelope.data.recent_activity : [],
-			top_counties: Array.isArray(envelope.data?.top_counties) ? envelope.data.top_counties : [],
-			top_operators: Array.isArray(envelope.data?.top_operators) ? envelope.data.top_operators : [],
-			top_fields: Array.isArray(envelope.data?.top_fields) ? envelope.data.top_fields : [],
-		}
-	} catch {
-		return null
-	}
-}
-
 function HomepageBrowsePreview({
 	recentActivity,
 	counties,
@@ -286,19 +239,13 @@ function HomepageBrowsePreview({
 	latestActivityDateKind: string | null
 	previewAvailable: boolean
 }) {
-	if (!previewAvailable) {
-		return (
-			<div className="fwt-copy">
-				<p className="fwt-map-status">The public browse preview is unavailable from the local backend right now. Guide links and Future Wells Co access remain available.</p>
-			</div>
-		)
-	}
+	if (!previewAvailable) return null
 	return (
 		<div className="fwt-entry-grid">
 			<section className="fwt-copy fwt-entry-block fwt-entry-block-wide">
 				<span className="fwt-eyebrow">Dated preview</span>
 				<h3>Recent public well activity</h3>
-				{latestActivityDate ? <p>Latest preview date: {dateLabel(latestActivityDate)} ({latestActivityDateKind}).</p> : <p>No dated activity rows were returned in this preview.</p>}
+				{latestActivityDate ? <p>Latest preview date: {dateLabel(latestActivityDate)} ({latestActivityDateKind}).</p> : <p>No recent dates are available.</p>}
 				<RecentActivityPreview events={recentActivity} />
 			</section>
 			<HomepageEntityLinks title="County entry points" href="/counties" items={counties} hrefFor={(item) => entityPath("counties", item.display_name)} labelFor={(item) => countyLabel(item.display_name)} />
@@ -343,7 +290,7 @@ function HomepageEntityLinks({
 }) {
 	return (
 		<section className="fwt-copy fwt-entry-block">
-			<span className="fwt-eyebrow">Featured rows</span>
+			<span className="fwt-eyebrow">Featured records</span>
 			<h3>{title}</h3>
 			{items.length ? (
 				<div className="fwt-entry-link-list">
@@ -354,7 +301,7 @@ function HomepageEntityLinks({
 						</a>
 					))}
 				</div>
-			) : <p className="fwt-map-status">No featured rows were returned for this group.</p>}
+			) : <p className="fwt-map-status">No featured records are available for this group.</p>}
 			<p><Link className="fwt-gold-link" href={href}>Open full directory</Link></p>
 		</section>
 	)
